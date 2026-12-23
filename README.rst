@@ -844,6 +844,9 @@ Change Log
 UNRELEASED
 ~~~~~~~~~~
 
+* B909: don't report mutations followed by a ``break`` or ``return`` in the same
+  ``with`` block or ``match`` case.
+
 26.12.23
 ~~~~~~~~
 

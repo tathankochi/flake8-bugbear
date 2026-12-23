@@ -149,6 +149,46 @@ for _ in foo:
         break
     break
 
+# exits in a with block or a match case
+for elem in some_list:
+    with lock:
+        some_list.remove(elem)
+        break
+
+async def exit_in_async_with(items):
+    for elem in items:
+        async with lock:
+            items.remove(elem)
+            return elem
+
+for elem in some_list:
+    with some_list.pop(elem):  # B909: 9
+        some_list.remove(elem)  # B909: 8
+        if elem == 1:
+            break
+
+for elem in some_list:
+    match elem:
+        case 1:
+            some_list.remove(elem)
+            break
+        case 2:
+            some_list.append(elem)  # B909: 12
+        case 3 if some_list.pop():  # B909: 18
+            break
+
+for elem in some_list:
+    match elem:
+        case 1:
+            some_list.remove(elem)
+    break
+
+for elem in some_list:
+    some_list.remove(elem)  # B909: 4
+    match elem:
+        case 1:
+            break
+
 lst: list[dict] = [{}, {}, {}]
 for dic in lst:
     dic["key"] = False # no error

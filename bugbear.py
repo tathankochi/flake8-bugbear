@@ -4711,6 +4711,32 @@ class B909Checker(ast.NodeVisitor):
 
     visit_TryStar = visit_Try
 
+    def visit_With(self, node: ast.With | ast.AsyncWith) -> None:
+        iterable_rebound = self._iterable_rebound
+        for item in node.items:
+            self.visit(item)
+        self.visit(node.body)
+        self._iterable_rebound = iterable_rebound
+
+    visit_AsyncWith = visit_With
+
+    def visit_Match(self, node: ast.Match) -> None:
+        iterable_rebound = self._iterable_rebound
+        outer_block = self._conditional_block
+        self.visit(node.subject)
+        case_blocks = []
+        for case in node.cases:
+            if case.guard is not None:
+                self.visit(case.guard)
+            self._conditional_block = self._new_block()
+            self.visit(case.body)
+            case_blocks.append(self._conditional_block)
+            self._conditional_block = outer_block
+            self._iterable_rebound = iterable_rebound
+        # Execution continues after the match from any case that didn't exit.
+        for block in case_blocks:
+            self.mutations[outer_block].extend(self.mutations.pop(block, []))
+
     def visit(self, node: ast.AST | list[ast.stmt]) -> ast.AST | list[ast.stmt] | None:
         """Like super-visit but supports iteration over lists."""
         if not isinstance(node, list):
